@@ -203,7 +203,7 @@ export class BlogDetailsComponent implements OnInit, AfterViewInit, OnDestroy {
           }
           this.findCurrency();
           this.updateMetaData();
-          if (isPlatformBrowser(this.platformId)) this.loadRelatedBlogs();
+          if (isPlatformBrowser(this.platformId)) this.scheduleRelatedBlogs();
         }
         else {
           console.log("response", result);
@@ -219,6 +219,17 @@ export class BlogDetailsComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       });
     });
+  }
+
+  /** Related posts sit at the bottom — don't fetch 24 records during first paint. */
+  private scheduleRelatedBlogs(): void {
+    const run = () => this.loadRelatedBlogs();
+    const win = window as Window & { requestIdleCallback?(cb: () => void, opts?: { timeout: number }): number };
+    if (typeof win.requestIdleCallback === 'function') {
+      win.requestIdleCallback(run, { timeout: 4000 });
+    } else {
+      setTimeout(run, 1500);
+    }
   }
 
   private loadRelatedBlogs(): void {

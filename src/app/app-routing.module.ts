@@ -26,6 +26,8 @@ const mainRoutes: Routes = [
   { path: 'product', loadChildren: () => import('./views/product/product.module').then(m => m.ProductModule) },
   
   { path: 'gift-cards', loadChildren: () => import('./views/features/gift-cards/gift-cards.module').then(m => m.GiftCardsModule) },
+  /** Detail before the listing module so a post does not download the blogs index chunk first. */
+  { path: 'blogs/:blog_id', loadChildren: () => import('./views/features/blogs/blog-details/blog-details.module').then(m => m.BlogDetailsModule) },
   { path: 'blogs', loadChildren: () => import('./views/features/blogs/blogs.module').then(m => m.BlogsModule) },
   { path: 'catalog-page', loadChildren: () => import('./views/features/discounts/discounts.module').then(m => m.DiscountsModule) },
   { path: 'sections', loadChildren: () => import('./views/features/sections/sections.module').then(m => m.SectionsModule) },

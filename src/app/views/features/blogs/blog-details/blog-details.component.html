@@ -44,7 +44,7 @@
         </header>
 
         <figure *ngIf="heroImageSrc" class="premium-blog-detail__hero blog-image blog-image--hero tulsi-blog-detail__hero">
-          <img loading="eager" decoding="async" [src]="heroImageSrc" alt="{{ heroImageAlt }}" />
+          <img loading="eager" fetchpriority="high" decoding="sync" [src]="heroImageSrc" alt="{{ heroImageAlt }}" />
         </figure>
 
         <div class="blog-post blog-details premium-blog-detail__article-stack">

@@ -6,6 +6,13 @@
   display: block;
 }
 
+/* Skip layout for article sections still below the fold. The first section in a
+   chunk stays eager so the opening copy is not a blank block. */
+:host ::ng-deep .ej-section--level-2:not(:first-of-type) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
+}
+
 .blog-renderer {
   max-width: $premium-max-read;
   margin-left: auto;

@@ -11,6 +11,7 @@ declare const Swiper: any;
 export class BlogSwiperDirective {
 
   private observer: any;
+  private nearObserver: IntersectionObserver | null = null;
   loadedElements: any = [];
   
   highlights: any = {
@@ -96,12 +97,26 @@ export class BlogSwiperDirective {
   constructor(@Inject(PLATFORM_ID) private platformId: Object, private _element: ElementRef, private assetLoader: DynamicAssetLoaderService) { }
 ​
   ngOnInit() {
-    if(isPlatformBrowser(this.platformId)) {
-      this.assetLoader.load('swiper-js', 'swiper-css').then(() => {
-        this.registerListenerForDomChanges();
-        this.fetchSwipeElements();
-      }).catch(error => console.log("err", error));
+    if (!isPlatformBrowser(this.platformId)) return;
+    const el = this._element.nativeElement as HTMLElement;
+    if (typeof IntersectionObserver === 'undefined') {
+      this.bootSwiper();
+      return;
     }
+    this.nearObserver = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      this.nearObserver?.disconnect();
+      this.nearObserver = null;
+      this.bootSwiper();
+    }, { rootMargin: '320px 0px' });
+    this.nearObserver.observe(el);
+  }
+
+  private bootSwiper(): void {
+    this.assetLoader.load('swiper-js', 'swiper-css').then(() => {
+      this.registerListenerForDomChanges();
+      this.fetchSwipeElements();
+    }).catch(error => console.log("err", error));
   }
 
   registerListenerForDomChanges() {
@@ -203,6 +218,7 @@ export class BlogSwiperDirective {
   }
 
   ngOnDestroy() {
+    this.nearObserver?.disconnect();
     if(isPlatformBrowser(this.platformId) && this.observer) this.observer.disconnect();
   }
 ​

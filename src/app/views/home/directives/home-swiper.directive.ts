@@ -43,6 +43,9 @@ export class HomeSwiperDirective {
 
   private observer: any;
 
+  /** Below-fold carousels: don't download or construct Swiper until they near the viewport. */
+  private nearObserver: IntersectionObserver | null = null;
+
   /** Hero + immediately-below-fold carousels: skip idle defer so slides don’t stack before Swiper. */
   private readonly deferSwiperUrgent: boolean;
 
@@ -185,14 +188,35 @@ export class HomeSwiperDirective {
   }
 
   ngOnInit() {
-    if(isPlatformBrowser(this.platformId)) {
-      deferSwiperWork(() => {
-        this.assetLoader.load('swiper-js', 'swiper-css').then(() => {
-          this.registerListenerForDomChanges();
-          this.fetchSwipeElements();
-        }).catch(error => console.log("err", error));
-      }, this.deferSwiperUrgent);
+    if (!isPlatformBrowser(this.platformId)) return;
+    if (this.deferSwiperUrgent) {
+      deferSwiperWork(() => this.bootSwiper(), true);
+      return;
     }
+    this.bootWhenNear();
+  }
+
+  /** Off-screen home carousels stay inert so LCP and TBT are not competing with Swiper layout. */
+  private bootWhenNear(): void {
+    const el = this._element.nativeElement as HTMLElement;
+    if (typeof IntersectionObserver === 'undefined') {
+      deferSwiperWork(() => this.bootSwiper(), false);
+      return;
+    }
+    this.nearObserver = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      this.nearObserver?.disconnect();
+      this.nearObserver = null;
+      this.bootSwiper();
+    }, { rootMargin: '320px 0px' });
+    this.nearObserver.observe(el);
+  }
+
+  private bootSwiper(): void {
+    this.assetLoader.load('swiper-js', 'swiper-css').then(() => {
+      this.registerListenerForDomChanges();
+      this.fetchSwipeElements();
+    }).catch(error => console.log("err", error));
   }
 
   registerListenerForDomChanges() {
@@ -349,6 +373,7 @@ export class HomeSwiperDirective {
   }
 
   ngOnDestroy() {
+    this.nearObserver?.disconnect();
     if(isPlatformBrowser(this.platformId) && this.observer) this.observer.disconnect();
   }
 

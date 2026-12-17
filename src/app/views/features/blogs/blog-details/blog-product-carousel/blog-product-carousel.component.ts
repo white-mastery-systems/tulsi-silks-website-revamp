@@ -43,6 +43,7 @@ export class BlogProductCarouselComponent implements OnChanges, OnDestroy, After
 
   private swiper: { destroy: (deleteListeners?: boolean, cleanup?: boolean) => void } | null = null;
   private viewInited = false;
+  private nearObserver: IntersectionObserver | null = null;
 
   constructor(
     @Inject(PLATFORM_ID) private readonly platformId: object,
@@ -83,12 +84,28 @@ export class BlogProductCarouselComponent implements OnChanges, OnDestroy, After
   }
 
   ngOnDestroy(): void {
+    this.nearObserver?.disconnect();
+    this.nearObserver = null;
     this.teardownSwiper();
   }
 
+  /** Build Swiper only once the rail is near the viewport so a long post doesn't init every carousel on load. */
   private scheduleMount(): void {
     if (!isPlatformBrowser(this.platformId) || this.products.length < 1 || this.isGrid) return;
-    setTimeout(() => this.mountSwiper(), 0);
+    const el = this.swiperRoot?.nativeElement;
+    if (!el) return;
+    this.nearObserver?.disconnect();
+    if (typeof IntersectionObserver === 'undefined') {
+      setTimeout(() => this.mountSwiper(), 0);
+      return;
+    }
+    this.nearObserver = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      this.nearObserver?.disconnect();
+      this.nearObserver = null;
+      this.mountSwiper();
+    }, { rootMargin: '480px 0px' });
+    this.nearObserver.observe(el);
   }
 
   imageSrc(p: BlogCarouselProduct): string {
