@@ -1970,11 +1970,20 @@ export class CategoryComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.commonService.breadCrumbList(this.bcList);
   }
 
+  /**
+   * True only when the customer narrowed the price range. Compare the applied range with the
+   * slider's full range (range_disp floor/ceil) in the SAME display currency. The old version
+   * converted back to INR: on SSR there is no selected currency, CONVERT_TO_INR returned 0,
+   * every category looked price-filtered and was served <meta name="robots" content="noindex">.
+   * Round-tripping INR -> USD -> INR could also differ by rounding and flip pages to noindex.
+   */
   private isPriceFiltered(): boolean {
     if (!this.useV4Catalog || !this.priceRangeBase.max) return false;
-    const minInr = this.rangeMin ? this.cc.CONVERT_TO_INR(this.rangeMin) : this.priceRangeBase.min;
-    const maxInr = this.rangeMax ? this.cc.CONVERT_TO_INR(this.rangeMax) : this.priceRangeBase.max;
-    return isPriceRangeFiltered(minInr, maxInr, this.priceRangeBase);
+    const floor = Number(this.range_disp?.floor);
+    const ceil = Number(this.range_disp?.ceil);
+    if (this.rangeMin == null || this.rangeMax == null || !ceil || isNaN(floor)) return false;
+    const tolerance = 1; // ignore rounding noise from currency conversion
+    return this.rangeMin > floor + tolerance || this.rangeMax < ceil - tolerance;
   }
 
   private applyCategoryIndexing() {

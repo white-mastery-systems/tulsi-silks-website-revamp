@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, ElementRef, Inject, PLATFORM_ID, DOCUMENT } from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef, Inject, PLATFORM_ID, DOCUMENT, NgZone } from '@angular/core';
 import { Subscription, interval } from 'rxjs';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
@@ -58,7 +58,8 @@ export class ProductOrderDetailsComponent implements OnInit {
 
   constructor(
     @Inject(DOCUMENT) private document, private cartService: CartlistService, private api: ApiService, private router: Router, private assetLoader: DynamicAssetLoaderService,
-    @Inject(PLATFORM_ID) private platformId: Object, public cc: CurrencyConversionService, private storeApi: StoreApiService, public commonService: CommonService
+    @Inject(PLATFORM_ID) private platformId: Object, public cc: CurrencyConversionService, private storeApi: StoreApiService, public commonService: CommonService,
+    private zone: NgZone
   ) {
     // squarepay
     let squareIndex = this.commonService.payment_methods.findIndex(obj => obj.name=='Square');
@@ -303,8 +304,14 @@ export class ProductOrderDetailsComponent implements OnInit {
                         },
                         callback_url: environment.razorpay_redirect_url+this.commonService.store_id,
                         modal: {
+                          // Customer closed the Razorpay window: stay on checkout so they can retry
+                          // or pick another payment method (previously redirected to the home page).
+                          // Razorpay calls this outside Angular's zone, so re-enter it for the UI to update.
                           ondismiss: () => {
-                            window.location.href = this.commonService.origin;
+                            this.zone.run(() => {
+                              this.orderForm.submit = false;
+                              this.orderForm.errorMsg = "Payment was cancelled. You can try again or choose another payment method.";
+                            });
                           }
                         },
                         config: {

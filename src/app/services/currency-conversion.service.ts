@@ -107,6 +107,8 @@ export class CurrencyConversionService {
 
   CONVERT_TO_INR(price) {
     if(!price) price = 0;
+    // Same base-currency fallback as CALC: with no currency selected (SSR), values are already INR.
+    if(!this.commonService.selected_currency) return Math.round(parseFloat(price) || 0);
     if(this.commonService.selected_currency) {
       this.currency = this.commonService.selected_currency;
       let finalPrice = Math.round(price*this.currency.country_inr_value);
