@@ -1,10 +1,5 @@
 import { CategoryTagGroup, ListV4Payload } from './category-api.types';
-import {
-  categorySlugFromPageUrl,
-  isForceNoindexKanjivaramSlug,
-  isKanjivaramCategorySlug,
-  KANJIVARAM_MIN_PRODUCTS_TO_INDEX,
-} from './category-seo.constants';
+import { categorySlugFromPageUrl } from './category-seo.constants';
 
 export const SPECIAL_CATEGORY_PATHS = [
   '/recommended-products',
@@ -144,20 +139,14 @@ export function categoryRobotsContent(params: {
   const options = activeFilterChips(params.tagList).length;
   if (groups >= 2 || options >= 2) return 'noindex, follow';
 
+  // Backend per-category flag (seo_noindex / robots_noindex), if ever set.
   if (params.forceNoindex === true) return 'noindex, follow';
-  if (params.pageUrl && isForceNoindexKanjivaramSlug(params.pageUrl)) return 'noindex, follow';
 
+  // Empty-collection rule (any category): 0 products in stock → hide from search, keep links
+  // followable. Returns to index automatically once a product is available again.
+  // This is the only product-count rule: any collection with 1+ products is indexed.
   const slug = params.pageUrl ? categorySlugFromPageUrl(params.pageUrl) : '';
-  const total = params.productTotal;
-  if (
-    slug &&
-    isKanjivaramCategorySlug(slug) &&
-    total != null &&
-    total >= 0 &&
-    total < KANJIVARAM_MIN_PRODUCTS_TO_INDEX
-  ) {
-    return 'noindex, follow';
-  }
+  if (slug && params.productTotal === 0) return 'noindex, follow';
 
   return 'index, follow';
 }
@@ -189,7 +178,7 @@ export function categoryRobotsParamsFromState(state: {
   tagList: CategoryTagGroup[];
   priceFiltered: boolean;
   pageUrl: string;
-  productTotal: number;
+  productTotal: number | null;
   categoryDetails?: { seo_noindex?: boolean; robots_noindex?: boolean };
 }): Parameters<typeof categoryRobotsContent>[0] {
   const forceNoindex =

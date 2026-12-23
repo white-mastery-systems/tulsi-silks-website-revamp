@@ -73,6 +73,9 @@ export class CategoryComponent implements OnInit, OnDestroy, AfterViewChecked {
   filtersFromApi = false;
   listLoader = false;
   total = 0;
+  /** True only once list_v4 (or the page cache) has given a real product count. Until then the
+   *  count is unknown and must not trigger the empty-collection noindex rule. */
+  private totalKnown = false;
   totalPages = 0;
   catalog_page_segments: any[] = [];
   blog_list: any[] = [];
@@ -966,6 +969,7 @@ export class CategoryComponent implements OnInit, OnDestroy, AfterViewChecked {
           this.useV4Catalog = !!this.commonService.category_page_attr.use_v4_catalog;
           this.filtersFromApi = !!this.commonService.category_page_attr.filters_from_api;
           this.total = this.commonService.category_page_attr.total || this.list.length;
+          this.totalKnown = true;
           this.catalog_page_segments = this.commonService.category_page_attr.catalog_page_segments || [];
           this.priceRangeBase = this.commonService.category_page_attr.price_range_base || this.priceRangeBase;
           if (this.useV4Catalog) {
@@ -1271,7 +1275,7 @@ export class CategoryComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   private categoryRobotsParams() {
     const total = this.useV4Catalog
-      ? (this.total ?? this.category_details?.product_count ?? 0)
+      ? (this.totalKnown ? this.total : null)
       : (this.category_details?.product_count ?? this.parent_list?.length ?? 0);
     return categoryRobotsParamsFromState({
       page: this.page,
@@ -1322,6 +1326,8 @@ export class CategoryComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.priceFilterOpen = true;
     this.useV4Catalog = true;
     this.catalog_page_segments = [];
+    this.total = 0;
+    this.totalKnown = false;
 
     // The same component instance is reused across /category/:id navigations. Clear the
     // previous category's price range and filters, otherwise list_v4 is called with the old
@@ -1414,6 +1420,7 @@ export class CategoryComponent implements OnInit, OnDestroy, AfterViewChecked {
   ) {
     this.page = page;
     this.total = result.total || 0;
+    this.totalKnown = true;
     this.totalPages = result.total_pages || 1;
 
     if (includeMetadata) {

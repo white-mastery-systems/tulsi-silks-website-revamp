@@ -1,6 +1,6 @@
 /**
- * Kanjivaram domination plan (section B): explicit noindex slugs until merchandising
- * restocks or backend exposes per-category robots flags.
+ * NOT USED for robots any more (Dec 2026): policy is now "noindex only empty collections"
+ * (see categoryRobotsContent). Kept for reference: Kanjivaram domination plan (section B) slugs.
  */
 export const KANJIVARAM_FORCE_NOINDEX_SLUGS: ReadonlySet<string> = new Set([
   'kanjivaram-pure-silk-cotton-sarees',
@@ -35,7 +35,7 @@ export const KANJIVARAM_FORCE_NOINDEX_SLUGS: ReadonlySet<string> = new Set([
   'dark-neutral-colour-kanjivaram-silk-sarees',
 ]);
 
-/** Plan rule (20 Dec): Kanjivaram URLs with fewer products are not indexed. */
+/** NOT USED for robots any more (Dec 2026): replaced by the empty-collection rule. */
 export const KANJIVARAM_MIN_PRODUCTS_TO_INDEX = 4;
 
 export function categorySlugFromPageUrl(pageUrl: string): string {
