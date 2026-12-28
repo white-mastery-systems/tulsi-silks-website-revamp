@@ -240,7 +240,7 @@ export class AccountComponent implements OnInit {
     // get user details
     this.http.get<any>('https://graph.facebook.com/me?fields=name,email&access_token='+token).subscribe(userData => {
       if(Object.entries(userData).length && userData.email) {
-        let form_data: any = { name: userData.name, email: userData.email };
+        let form_data: any = { name: userData.name, email: userData.email, provider: 'facebook', access_token: token };
         form_data.cart_list = [];
         if(this.cartService.cart_list) form_data.cart_list = this.cartService.cart_list;
         form_data.store_id = this.commonService.store_id;
@@ -257,7 +257,7 @@ export class AccountComponent implements OnInit {
     let httpOptions = { headers: new HttpHeaders({ 'Authorization': 'Bearer '+token }) };
     this.http.get<any>('https://www.googleapis.com/oauth2/v2/userinfo', httpOptions).subscribe(userData => {
       if(Object.entries(userData).length && userData.email) {
-        let form_data: any = { name: userData.name, email: userData.email };
+        let form_data: any = { name: userData.name, email: userData.email, provider: 'google', access_token: token };
         form_data.cart_list = [];
         if(this.cartService.cart_list) form_data.cart_list = this.cartService.cart_list;
         form_data.store_id = this.commonService.store_id;
@@ -280,7 +280,10 @@ export class AccountComponent implements OnInit {
         this.captureCustomerData(result);
         this.afterLoginEvent(this.commonService.after_login_event);
       }
-      else console.log("response", result);
+      else {
+        this.loginForm.errorMsg = result.message; this.registerForm.errorMsg = result.message;
+        console.log("response", result);
+      }
     });
   }
 
